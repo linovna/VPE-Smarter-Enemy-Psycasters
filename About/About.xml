@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+	<name>VPE - Smarter Enemy Psycasters</name>
+	<author>Seromas</author>
+	<supportedVersions>
+		<li>1.6</li>
+		<li>1.7</li>
+	</supportedVersions>
+	<packageId>seromas.SmarterEnemyPsycasters</packageId>
+	<modVersion>1.7.0</modVersion>
+	<modDependencies>
+		<li>
+			<packageId>brrainz.harmony</packageId>
+			<displayName>Harmony</displayName>
+			<steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+			<downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+		</li>
+		<li>
+			<packageId>OskarPotocki.VanillaFactionsExpanded.Core</packageId>
+			<displayName>Vanilla Expanded Framework</displayName>
+			<steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2023507013</steamWorkshopUrl>
+		</li>
+		<li>
+			<packageId>VanillaExpanded.VPsycastsE</packageId>
+			<displayName>Vanilla Psycasts Expanded</displayName>
+			<steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2842502659</steamWorkshopUrl>
+		</li>
+	</modDependencies>
+	<loadAfter>
+		<li>brrainz.harmony</li>
+		<li>OskarPotocki.VanillaFactionsExpanded.Core</li>
+		<li>VanillaExpanded.VPsycastsE</li>
+		<li>OskarPotocki.VFE.Empire</li> <!-- its deserter psycasters are added by a patch -->
+	</loadAfter>
+	<description>An add-on for Vanilla Psycasts Expanded that gives enemy psycasters a real combat AI.
+
+✦ Smarter enemy psycasters
+
+- They only cast useful combat psycasts: no utility spells, no spells that would put them in a coma or hit their allies.
+- They support their allies (Painblock, Overshield, Focus), use their buffs, leap or skip into melee, and throw entrenched enemies out of cover with Chaos Skip (once per target).
+- Casters armed with a psyfocus staff (or unarmed) keep their distance and only fight in melee when an enemy gets too close. Casters with a melee weapon, and Warlords, fight in melee. Casters with a gun shoot like regular raiders and cast when they can.
+- Every enemy psycaster spawns with at least one usable combat psycast.
+
+✦ Fixes
+
+- Psycaster raids could silently fail to spawn (Vanilla Psycasts Expanded could pick a group without any caster).
+- Tribal Wildspeakers no longer join raids (their psycasts are useless in combat).
+
+✦ Vanilla Factions Expanded - Empire
+
+Deserter psycasters are supported, including Nightstalkers (Eclipse, Darkvision, Shadowskip to reach cover or escape melee) and Harmonists (Luck Transfer, Heat Focus, Mind Control). A pawn mind controlled by an enemy keeps its faction and attacks its own allies until the effect ends: your colonists come back with their work priorities, roles and bills intact.
+
+✦ Compatibility
+
+Works on its own with Vanilla Psycasts Expanded.
+If you use Vanilla Psycasts Expanded - Biotech Integration, also use VPE - Biotech Integration Tweaks: without it, some enemy casters can spawn without the gene needed to cast their psycasts.
+Snap Out!: your colonists won't try to calm down a mind controlled pawn.
+	</description>
+</ModMetaData>

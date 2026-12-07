@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SmarterEnemyPsycasters</AssemblyName>
+    <RootNamespace>SmarterEnemyPsycasters</RootNamespace>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <OutputType>Library</OutputType>
+    <Deterministic>true</Deterministic>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- Loaded by both the v1.6 and v1.7 LoadFolders entries -->
+    <OutputPath>..\..\1.7\Assemblies\</OutputPath>
+    <!-- Steam workshop folder, for the VEF and VPE references -->
+    <WorkshopDir Condition="'$(WorkshopDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\..\..\workshop\content\294100\</WorkshopDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Built against the RimWorld 1.6 reference assemblies so that the same DLL runs on 1.6 and 1.7 -->
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4566" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Vanilla Expanded Framework (abilities) and Vanilla Psycasts Expanded, same API in 1.6 and 1.7 -->
+    <Reference Include="VEF">
+      <HintPath>$(WorkshopDir)2023507013\1.6\Assemblies\VEF.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="VanillaPsycastsExpanded">
+      <HintPath>$(WorkshopDir)2842502659\1.6\Assemblies\VanillaPsycastsExpanded.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

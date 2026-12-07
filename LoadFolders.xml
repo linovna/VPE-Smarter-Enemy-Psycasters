@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<loadFolders>
+	<v1.6>
+		<!-- Core Files (the 1.7 assembly is built against 1.6 and runs on both) -->
+		<li>/</li>
+		<li>1.7</li>
+		<!-- Mod Patches -->
+		<li IfModActive="OskarPotocki.VFE.Empire">ModPatches/Vanilla Factions Expanded - Empire</li>
+	</v1.6>
+	<v1.7>
+		<!-- Core Files -->
+		<li>/</li>
+		<li>1.7</li>
+		<!-- Mod Patches -->
+		<li IfModActive="OskarPotocki.VFE.Empire">ModPatches/Vanilla Factions Expanded - Empire</li>
+	</v1.7>
+</loadFolders>
