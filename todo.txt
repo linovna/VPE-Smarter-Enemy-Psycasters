@@ -1,0 +1,13 @@
+Tester en jeu l'IA des psycasters ennemis (dev mode : spawn des raids Empire et tribaux psycasters) :
+- sans Biotech Integration Tweaks : pas d'erreur, Warlords sans chaos skip
+
+Raids psycasters (Empire et tribus) via debug "Execute raid with specifics" + VPE_ImmediateAttack_Psycasters :
+- la raid arrive a chaque fois (avant : ~3 fois sur 4 rien ne spawnait, sans erreur, pour les tribus)
+- elle contient toujours au moins un caster
+
+Deserteurs VFE Empire :
+- mind control sur un colon : il attaque ses allies, n'est pas vise par les tourelles, revient a la fin avec priorites de travail / zones / bills / role intacts
+- //mind control sur une autre faction IA (Empire vs deserteurs) - VALIDE
+- Snap Out! : les colons n'essaient plus de calmer un pawn mind controle (plus d'erreur CE TendSelf)
+
+Sans VFE Empire et sans Royalty : chargement sans erreur.
