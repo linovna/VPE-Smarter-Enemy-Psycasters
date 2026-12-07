@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+<!--
+    Wildspeaker removed from enemy raids (its psycasts are useless in combat): VPE's first tribal psycaster group has
+    no other caster (a group without caster is never used by VPE's psycaster raids), so the whole group is removed.
+    The second group (Conflagrator, Frostshaper, Staticlord) is kept.
+    Psycaster raids only pick groups with a caster: see PawnGroupMaker_PsycasterRaid_Patch.cs.
+-->
+<Operation Class="PatchOperationRemove">
+    <xpath>Defs/FactionDef[@Name="TribeBase"]/pawnGroupMakers/li[@Class="VanillaPsycastsExpanded.PawnGroupMaker_PsycasterRaid"][options/Tribal_Caster_Wildspeaker]</xpath>
+</Operation>
+</Patch>
