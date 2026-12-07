@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+<!--
+    Psycasts always given to some enemy caster pawnkinds at generation (PawnKindExtension_AICaster, see PawnGenerator_Psycasts_Patch.cs).
+    A psycast is only given if its path is unlocked for the pawn: with a path nobody unlocks, the guarantee does nothing.
+    Conditional: the Empire caster pawnkinds need Royalty.
+-->
+<Operation Class="PatchOperationSequence">
+	<operations>
+
+        <!-- Protectors: Focus, their main buff on allies -->
+        <li Class="PatchOperationConditional">
+            <xpath>Defs/PawnKindDef[defName="Empire_Caster_Protector"]</xpath>
+            <match Class="PatchOperationAddModExtension">
+                <xpath>Defs/PawnKindDef[defName="Empire_Caster_Protector"]</xpath>
+                <value>
+                    <li Class="SmarterEnemyPsycasters.PawnKindExtension_AICaster">
+                        <guaranteedAbilities>
+                            <li>VPE_Focus</li>
+                        </guaranteedAbilities>
+                    </li>
+                </value>
+            </match>
+        </li>
+
+        <!-- Warlords: Chaos skip and Skip, only when another mod unlocks the Skipmaster path for them
+            (VPE - Biotech Integration Tweaks with its "more psycast genes" setting) -->
+        <li Class="PatchOperationConditional">
+            <xpath>Defs/PawnKindDef[defName="Empire_Caster_Warlord_Ranged" or defName="Empire_Caster_Warlord_Melee"]</xpath>
+            <match Class="PatchOperationAddModExtension">
+                <xpath>Defs/PawnKindDef[defName="Empire_Caster_Warlord_Ranged" or defName="Empire_Caster_Warlord_Melee"]</xpath>
+                <value>
+                    <li Class="SmarterEnemyPsycasters.PawnKindExtension_AICaster">
+                        <guaranteedAbilities>
+                            <li>VPE_ChaosSkip</li>
+                            <li>VPE_Skip</li>
+                        </guaranteedAbilities>
+                    </li>
+                </value>
+            </match>
+        </li>
+
+   </operations>
+</Operation>
+</Patch>
