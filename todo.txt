@@ -11,3 +11,5 @@ Deserteurs VFE Empire :
 - Snap Out! : les colons n'essaient plus de calmer un pawn mind controle (plus d'erreur CE TendSelf)
 
 Sans VFE Empire et sans Royalty : chargement sans erreur.
+
+Pour publier sur le workshop : faire une petite video ou des casters de l'empire affrontent des casters deserters.
