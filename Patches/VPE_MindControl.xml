@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+    <!-- Behaviour of a pawn mind controlled by a Harmonist the AI controls (Defs/MentalStateDefs_MindControl.xml) -->
+    <Operation Class="PatchOperationInsert">
+        <xpath>Defs/ThinkTreeDef[defName="MentalStateCritical"]/thinkRoot/subNodes/li[1]</xpath>
+        <order>Prepend</order>
+        <value>
+            <li Class="ThinkNode_ConditionalMentalState">
+                <state>SEP_MindControlled</state>
+                <subNodes>
+                    <li Class="ThinkNode_Priority">
+                        <subNodes>
+                            <li Class="SmarterEnemyPsycasters.JobGiver_SEPMindControlled" />
+                            <li Class="JobGiver_WanderAnywhere">
+                                <maxDanger>Deadly</maxDanger>
+                            </li>
+                        </subNodes>
+                    </li>
+                </subNodes>
+            </li>
+        </value>
+    </Operation>
+</Patch>

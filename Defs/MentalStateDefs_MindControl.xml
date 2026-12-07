@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <!--
+        Pawn mind controlled by a Harmonist the AI controls (VPE mind control, see Source/.../MindControl_Patches.cs).
+        Keeps its faction (no faction change side effects) but attacks the members of its own faction.
+        Ends with the mind control hediff only. Not hostile: not targeted automatically by turrets, colonists or raiders.
+    -->
+    <MentalStateDef>
+        <defName>SEP_MindControlled</defName>
+        <label>mind controlled</label>
+        <stateClass>SmarterEnemyPsycasters.MentalState_SEPMindControlled</stateClass>
+        <category>Misc</category>
+        <colonistsOnly>false</colonistsOnly>
+        <prisonersCanDo>false</prisonersCanDo>
+        <inCaravanCanDo>false</inCaravanCanDo>
+        <blockRandomInteraction>true</blockRandomInteraction>
+        <minTicksBeforeRecovery>99999999</minTicksBeforeRecovery>
+        <recoveryMtbDays>9999</recoveryMtbDays>
+        <recoverFromSleep>false</recoverFromSleep>
+        <nameColor>(0.9,0.2,0.2)</nameColor>
+        <recoveryMessage>{0} is no longer mind controlled.</recoveryMessage>
+        <baseInspectLine>Mental state: Mind controlled</baseInspectLine>
+    </MentalStateDef>
+</Defs>
