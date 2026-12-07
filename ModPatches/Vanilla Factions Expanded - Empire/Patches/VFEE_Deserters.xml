@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+<!--
+    Loaded only with Vanilla Factions Expanded - Empire (OskarPotocki.VFE.Empire), see LoadFolders.xml.
+    VFEE adds its deserter psycaster pawnkinds with a PATCH, hence loadAfter OskarPotocki.VFE.Empire in About.xml.
+    Spells used by the AI: Patches/VPE_AICast.xml. Guaranteed here:
+    - Nightstalker: eclipse (with darkvision, its prerequisite) and shadowskip
+    - Harmonist: mind control and luck transfer
+-->
+<Operation Class="PatchOperationSequence">
+    <operations>
+
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/PawnKindDef[defName="VFEE_Deserter_Nightstalker"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.PawnKindExtension_AICaster">
+                    <guaranteedAbilities>
+                        <li>VPE_Eclipse</li>
+                        <li>VPE_Shadowskip</li>
+                    </guaranteedAbilities>
+                </li>
+            </value>
+        </li>
+
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/PawnKindDef[defName="VFEE_Deserter_Harmonist"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.PawnKindExtension_AICaster">
+                    <guaranteedAbilities>
+                        <li>VPE_Mindcontrol</li>
+                        <li>VPE_LuckTransfer</li>
+                    </guaranteedAbilities>
+                </li>
+            </value>
+        </li>
+
+    </operations>
+</Operation>
+</Patch>
