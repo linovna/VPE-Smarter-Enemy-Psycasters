@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+<!--
+    Enemy psycaster AI (see Source/SmarterEnemyPsycasters/AICasterUtility.cs).
+    Non-player pawns only cast the psycasts listed here (VEF's AI is disabled for their psycasts).
+    Order of decision: 1. support an ally, 2. gap closer or attack, 3. self buffs. At least 2 s between two casts.
+    Casters with a psyfocus staff or unarmed (not Warlord) stay at spell range and only fight in melee when an enemy is very close.
+    Casters with another melee weapon fight in melee; with a ranged weapon, like vanilla shooters.
+
+    SmarterEnemyPsycasters.AbilityExtension_AICast:
+    - role: Offensive (enemy) / Support (ally or self) / Mobility (leap to the enemy, melee casters) / SelfBuff
+    - workerClass: custom worker (SmarterEnemyPsycasters.AICastWorker_ChaosSkip)
+    - weapon: Any / Melee (melee weapon or unarmed) / Ranged
+    - minEnemyDistance / maxEnemyDistance: distance to the target enemy
+    - minEntropy: minimum neural heat of the caster (fraction of its limit)
+    - activeHediff: target already affected (default: the ability's AbilityExtension_Hediff hediff)
+    - skipMentalState / skipStunned: target already berserk... / stunned
+    - preferMeleeWithAlly / preferInCover: enemies tried first
+    - allyRadius: no ally (caster included) this close to the target (-1: ability radius). Otherwise, another enemy is tried.
+    - allyLineWidth: no ally this close to the line caster -> target (cones, rays)
+    - minEnemiesInRadius, moreEnemiesThanAllies: counted within countRadius of the target (-1: ability radius)
+    - noRecastRadius / noRecastTicks: not recast on the same area
+    - minPain / allyFighting / allyEngaged / allowDowned / allowSelf: support conditions
+    - minLeapDistance / mobilityCooldownTicks / teleportSelf: gap closers (melee weapon, not staff)
+    - useForTravel / minTravelDistance: teleportSelf also used to reach cover (ranged weapon, staff or unarmed)
+    - useForEscape: teleportSelf also used to escape to a covered cell when caught in melee (ranged weapon, staff or unarmed)
+    - oncePerTarget: each caster casts it at most once on each enemy
+    - maxPsyfocus / maxGlow / noEnemyWithin / requireCover: conditions on the caster (self buffs, eclipse)
+    - ignoreReserve: buff not limited by the psyfocus kept for other spells
+    - secondHediff: second target (enemy) already affected (luck transfer)
+    Warlords (melee path) fight in melee with anything but a ranged weapon, psyfocus staffs included.
+
+    Psychic psycasts are never cast on psychically deaf targets.
+    Not listed (never cast by enemies), levels 1-3: burden, neural heat dump, self explosion, fire shield, static aura,
+    static pulse, recharge, ice shield, ice crystal, word of healing/immunity, stabilize, bramble maze, crop burst,
+    tree sprout, word of animals, solar pinhole, chunkskip, waterskip.
+    Wildspeaker: no psycast listed (its caster group is removed from raids, see VPE_PsycasterRaids.xml).
+-->
+<Operation Class="PatchOperationSequence">
+	<operations>
+
+        <!-- ============= Weapons ============= -->
+
+        <!-- Psyfocus staffs: casters holding one (or unarmed) keep their distance and cast.
+            Casters with any other melee weapon (eltex blades, maces...) fight in melee. -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/ThingDef[weaponTags/li="EltexStaff"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.WeaponExtension_CasterFocus" />
+            </value>
+        </li>
+
+        <!-- ============= Warlord (melee path: no keeping distance) ============= -->
+
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VanillaPsycastsExpanded.PsycasterPathDef[defName="VPE_Warlord"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.PathExtension_AIMelee" />
+            </value>
+        </li>
+
+        <!-- Speedboost: lvl 1 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_SpeedBoost"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>SelfBuff</role>
+                    <maxEnemyDistance>40</maxEnemyDistance>
+                </li>
+            </value>
+        </li>
+
+        <!-- Blade focus: lvl 2, melee attack speed -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_BladeFocus"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>SelfBuff</role>
+                    <weapon>Melee</weapon>
+                    <maxEnemyDistance>25</maxEnemyDistance>
+                </li>
+            </value>
+        </li>
+
+        <!-- Firing focus: lvl 2, ranged attack cooldown (~30 s) -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_FiringFocus"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>SelfBuff</role>
+                    <weapon>Ranged</weapon>
+                    <maxEnemyDistance>35</maxEnemyDistance>
+                </li>
+            </value>
+        </li>
+
+        <!-- Power leap: lvl 2, melee casters leap next to their target -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_PowerLeap"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Mobility</role>
+                </li>
+            </value>
+        </li>
+
+        <!-- Adrenaline rush: lvl 3, short (~30 s), only once the enemy is close -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_AdrenalineRush"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>SelfBuff</role>
+                    <maxEnemyDistance>20</maxEnemyDistance>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Conflagrator ============= -->
+
+        <!-- Flameball: lvl 1, radius 3 + miss radius 1.9 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Flameball"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>5</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- Breathe flame: lvl 3, cone -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_BreatheFlame"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>2.5</allyRadius>
+                    <allyLineWidth>2.5</allyLineWidth>
+                </li>
+            </value>
+        </li>
+
+        <!-- Explosion: lvl 3, radius 7 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Explosion"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>7.5</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Archotechist ============= -->
+
+        <!-- Stun: lvl 1, enemies fighting an ally in melee first -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Stun"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <skipStunned>true</skipStunned>
+                    <preferMeleeWithAlly>true</preferMeleeWithAlly>
+                </li>
+            </value>
+        </li>
+
+        <!-- Psychic shock: lvl 2 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_PsychicShock"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast" />
+            </value>
+        </li>
+
+        <!-- Berserk: lvl 3, not next to an ally of the caster -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Berserk"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <skipMentalState>true</skipMentalState>
+                    <allyRadius>5</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- Aggressive heat dump: lvl 3, explosion radius grows with the caster's neural heat -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_AggressiveHeatDump"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <minEntropy>0.5</minEntropy>
+                    <allyRadius>-1</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Staticlord ============= -->
+
+        <!-- Bolt: lvl 1, miss radius 1.9 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Bolt"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>2</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- Chain bolt: lvl 2 (bounces not checked) -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_ChainBolt"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast" />
+            </value>
+        </li>
+
+        <!-- Thunderbolt: lvl 2, burns on the impact, harmless EMP around -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Thunderbolt"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>2</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- Ball lightning: lvl 3, radius 5 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_BallLightning"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>5</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Frostshaper ============= -->
+
+        <!-- Breathe ice: lvl 1, cone -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_IceBreath"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>2.5</allyRadius>
+                    <allyLineWidth>2.5</allyLineWidth>
+                </li>
+            </value>
+        </li>
+
+        <!-- Ice spike: lvl 1 -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_IceSpike"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast" />
+            </value>
+        </li>
+
+        <!-- Frost ray: lvl 2, ray, not on a target already hit by a ray -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_FrostRay"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>2</allyRadius>
+                    <allyLineWidth>1.5</allyLineWidth>
+                </li>
+            </value>
+        </li>
+
+        <!-- Snap freeze: lvl 3, radius 3, not on already frozen targets -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_SnapFreeze"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>3.5</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- Cold zone: lvl 3, -68 °C in a radius of 12 for a day: on groups of enemies, once per area -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_ColdZone"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <minEnemiesInRadius>2</minEnemiesInRadius>
+                    <moreEnemiesThanAllies>true</moreEnemiesThanAllies>
+                    <countRadius>12</countRadius>
+                    <noRecastRadius>12</noRecastRadius>
+                    <noRecastTicks>60000</noRecastTicks>
+                </li>
+            </value>
+        </li>
+
+        <!-- Ice block: lvl 3, ice walls in a 5x5 square around the target -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_IceBlock"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <allyRadius>3.5</allyRadius>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Protector ============= -->
+
+        <!-- Painblock: lvl 1, ally (or self) close to collapsing from pain, downed by pain included -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Painblock"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Support</role>
+                    <minPain>0.5</minPain>
+                    <allowDowned>true</allowDowned>
+                </li>
+            </value>
+        </li>
+
+        <!-- Overshield: lvl 3, range 5, ally (or self) in melee or under fire -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Overshield"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Support</role>
+                    <allyEngaged>true</allyEngaged>
+                </li>
+            </value>
+        </li>
+
+        <!-- Focus: lvl 3, range 28, cheap (0.03) and lasts 1 min: any fighting ally (or self) without it, melee or ranged -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Focus"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Support</role>
+                    <allyFighting>true</allyFighting>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Skipmaster (Warlords with the Skipmaster path unlocked by another mod, see VPE_GuaranteedSpells.xml) ============= -->
+
+        <!-- Chaos skip: lvl 3, throws an enemy to a random spot, enemies in cover first. Once per enemy and per caster (no chasing). -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_ChaosSkip"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <workerClass>SmarterEnemyPsycasters.AICastWorker_ChaosSkip</workerClass>
+                    <preferInCover>true</preferInCover>
+                    <minEnemyDistance>3</minEnemyDistance>
+                    <oncePerTarget>true</oncePerTarget>
+                </li>
+            </value>
+        </li>
+
+        <!-- Skip: lvl 2 (stuns the caster ~1.5 s), once every 15 s
+            - melee casters teleport next to their target
+            - ranged casters teleport to the cover / shooting position they would walk to (8 cells or more) -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Skip"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Mobility</role>
+                    <teleportSelf>true</teleportSelf>
+                    <useForTravel>true</useForTravel>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Nightstalker (VFE Empire deserters) ============= -->
+        <!-- Darkness, obscure, decoy: no use against a player choosing targets by hand. Lvl 4+: not used. -->
+
+        <!-- Eclipse: lvl 2, 10 s channel. First thing to do when a fight starts in daylight (makes the map dark for
+            darkvision and shadowskip). Once per map (not during an eclipse or at night), no enemy within 15 cells. -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Eclipse"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Support</role>
+                    <workerClass>SmarterEnemyPsycasters.AICastWorker_Eclipse</workerClass>
+                    <noEnemyWithin>15</noEnemyWithin>
+                    <noRecastRadius>9999</noRecastRadius>
+                    <noRecastTicks>1200</noRecastTicks>
+                </li>
+            </value>
+        </li>
+
+        <!-- Darkvision: lvl 1, on the caster only, once it is dark (eclipse, night): no slowdown in the dark (lasts a day) -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Darkvision"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Support</role>
+                    <workerClass>SmarterEnemyPsycasters.AICastWorker_SelfBuff</workerClass>
+                    <maxGlow>0.29</maxGlow>
+                </li>
+            </value>
+        </li>
+
+        <!-- Shadowskip: lvl 3, self teleport to a dark cell (no sight needed), once every 15 s:
+            - ranged casters teleport to the cover / shooting position they would walk to (8 cells or more)
+            - escape to a covered dark cell when caught in melee
+            - melee casters teleport next to their target -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Shadowskip"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Mobility</role>
+                    <teleportSelf>true</teleportSelf>
+                    <useForTravel>true</useForTravel>
+                    <useForEscape>true</useForEscape>
+                </li>
+            </value>
+        </li>
+
+        <!-- ============= Harmonist (VFE Empire deserters) ============= -->
+        <!-- Psychic guidance (halves the caster's capacities), location swap, transmute stone, bend probability: not used. -->
+
+        <!-- Luck transfer: lvl 2, range 6. Ally in melee (or the caster) lucky, the enemy fighting it unlucky. -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_LuckTransfer"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>Support</role>
+                    <workerClass>SmarterEnemyPsycasters.AICastWorker_LuckTransfer</workerClass>
+                    <activeHediff>VPE_Lucky</activeHediff>
+                    <secondHediff>VPE_UnLucky</secondHediff>
+                </li>
+            </value>
+        </li>
+
+        <!-- Mind control: lvl 1, range 17. Any humanlike enemy (best weapon first, fighting an ally in melee first)
+            attacks its own faction without changing faction (Defs/MentalStateDefs_MindControl.xml). -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_Mindcontrol"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <workerClass>SmarterEnemyPsycasters.AICastWorker_MindControl</workerClass>
+                    <preferMeleeWithAlly>true</preferMeleeWithAlly>
+                </li>
+            </value>
+        </li>
+
+        <!-- Heat focus: lvl 2, 10 s channel turning neural heat into psyfocus.
+            Heat above 60 %, psyfocus below 50 %, in cover, no enemy within 12 cells. -->
+        <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPE_HeatFocus"]</xpath>
+            <value>
+                <li Class="SmarterEnemyPsycasters.AbilityExtension_AICast">
+                    <role>SelfBuff</role>
+                    <minEntropy>0.6</minEntropy>
+                    <maxPsyfocus>0.5</maxPsyfocus>
+                    <noEnemyWithin>12</noEnemyWithin>
+                    <requireCover>true</requireCover>
+                    <ignoreReserve>true</ignoreReserve>
+                </li>
+            </value>
+        </li>
+
+    </operations>
+</Operation>
+</Patch>
